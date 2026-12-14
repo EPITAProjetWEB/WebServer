@@ -7,9 +7,11 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -36,6 +38,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * The permission codes granted to the user, memoized for the current instance.
+     *
+     * @var Collection<int, string>|null
+     */
+    protected ?Collection $resolvedPermissionCodes = null;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -58,5 +67,51 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
+    }
+
+    /**
+     * Get the profiles assigned to the user.
+     *
+     * @return BelongsToMany<Profile, $this>
+     */
+    public function profiles(): BelongsToMany
+    {
+        return $this->belongsToMany(Profile::class)->withTimestamps();
+    }
+
+    /**
+     * Determine whether the user has the profile with the given code.
+     */
+    public function hasProfile(string $code): bool
+    {
+        return $this->profiles()->where('code', $code)->exists();
+    }
+
+    /**
+     * Get the distinct permission codes granted by all of the user's profiles.
+     *
+     * @return Collection<int, string>
+     */
+    public function permissionCodes(): Collection
+    {
+        return $this->resolvedPermissionCodes ??= Permission::query()
+            ->whereHas('profiles.users', fn ($query) => $query->whereKey($this->getKey()))
+            ->pluck('code');
+    }
+
+    /**
+     * Determine whether any of the user's profiles grants the given permission code.
+     */
+    public function hasPermission(string $code): bool
+    {
+        return $this->permissionCodes()->contains($code);
+    }
+
+    /**
+     * Forget the memoized permission codes so the next check reloads them.
+     */
+    public function flushPermissionCodes(): void
+    {
+        $this->resolvedPermissionCodes = null;
     }
 }

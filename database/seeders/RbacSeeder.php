@@ -1,0 +1,59 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Permission;
+use App\Models\Profile;
+use Illuminate\Database\Seeder;
+
+class RbacSeeder extends Seeder
+{
+    /**
+     * The permissions to create, keyed by code.
+     *
+     * @var array<string, string>
+     */
+    protected array $permissions = [
+        'users.view' => 'View the list of users',
+        'users.manage' => 'Create, update and delete users',
+        'profiles.manage' => 'Manage profiles and their permissions, and assign profiles to users',
+    ];
+
+    /**
+     * The profiles to create, keyed by code.
+     *
+     * @var array<string, array{description: string, permissions: list<string>|'*'}>
+     */
+    protected array $profiles = [
+        'admin' => [
+            'description' => 'Administrator with every permission',
+            'permissions' => '*',
+        ],
+        'user' => [
+            'description' => 'Standard user',
+            'permissions' => [],
+        ],
+    ];
+
+    /**
+     * Seed the permissions, the profiles and the links between them.
+     *
+     * Safe to run again: rows are matched by code and links are synced.
+     */
+    public function run(): void
+    {
+        foreach ($this->permissions as $code => $description) {
+            Permission::query()->updateOrCreate(['code' => $code], ['description' => $description]);
+        }
+
+        foreach ($this->profiles as $code => $definition) {
+            $profile = Profile::query()->updateOrCreate(['code' => $code], ['description' => $definition['description']]);
+
+            $permissions = $definition['permissions'] === '*'
+                ? Permission::query()
+                : Permission::query()->whereIn('code', $definition['permissions']);
+
+            $profile->permissions()->sync($permissions->pluck('id'));
+        }
+    }
+}
