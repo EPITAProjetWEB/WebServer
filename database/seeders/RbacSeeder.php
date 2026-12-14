@@ -17,6 +17,8 @@ class RbacSeeder extends Seeder
         'users.view' => 'View the list of users',
         'users.manage' => 'Create, update and delete users',
         'profiles.manage' => 'Manage profiles and their permissions, and assign profiles to users',
+        'documents.manage' => 'Upload and manage own documents',
+        'documents.manage_all' => 'View and manage every user\'s documents',
     ];
 
     /**
@@ -31,7 +33,7 @@ class RbacSeeder extends Seeder
         ],
         'user' => [
             'description' => 'Standard user',
-            'permissions' => [],
+            'permissions' => ['documents.manage'],
         ],
     ];
 
