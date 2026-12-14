@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Profile;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,22 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Create a user whose profile grants exactly the given permission codes.
+ *
+ * @param  list<string>  $permissionCodes
+ */
+function userWithPermissions(array $permissionCodes): User
+{
+    $profile = Profile::factory()->create();
+
+    foreach ($permissionCodes as $code) {
+        $profile->permissions()->attach(
+            Permission::query()->firstOrCreate(['code' => $code], ['description' => $code]),
+        );
+    }
+
+    return tap(User::factory()->create(), fn (User $user) => $user->profiles()->attach($profile));
 }

@@ -16,6 +16,34 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
+
+                @canany(['users.view', 'documents.view', 'stats.view', 'costs.view'])
+                    <flux:sidebar.group :heading="__('Administration')" class="grid">
+                        @can('users.view')
+                            <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users')" wire:navigate>
+                                {{ __('Users') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('documents.view')
+                            <flux:sidebar.item icon="document-text" :href="route('admin.documents')" :current="request()->routeIs('admin.documents')" wire:navigate>
+                                {{ __('Documents') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('stats.view')
+                            <flux:sidebar.item icon="chart-bar" :href="route('admin.statistics')" :current="request()->routeIs('admin.statistics')" wire:navigate>
+                                {{ __('Statistics') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('costs.view')
+                            <flux:sidebar.item icon="banknotes" :href="route('admin.costs')" :current="request()->routeIs('admin.costs')" wire:navigate>
+                                {{ __('AI costs') }}
+                            </flux:sidebar.item>
+                        @endcan
+                    </flux:sidebar.group>
+                @endcanany
             </flux:sidebar.nav>
 
             <flux:spacer />
