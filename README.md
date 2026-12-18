@@ -88,6 +88,34 @@ composer setup
 
 It generates a new `APP_KEY` every time it runs, which invalidates existing sessions and encrypted data. Use it for the first installation only, and see [Updating](#updating) afterwards.
 
+## First administrator
+
+A fresh installation has no users. Access is controlled by profiles (`admin`, `user`) and their permissions, which are created automatically with the first administrator. You can also create or sync them with `php artisan db:seed --class=RbacSeeder`. Create the administrator in one of two ways.
+
+### From the command line
+
+```sh
+php artisan app:create-admin
+```
+
+The command asks for the name, email address and password, and creates a user with the `admin` profile and a verified email address. It applies the same validation rules as registration. For scripted installs, pass `--name`, `--email` and `--password`. Avoid `--password` on a shared machine, because it stays in the shell history. Run the command again to add more administrators.
+
+### By registering with the setup token
+
+While no administrator exists, the registration page asks for a **setup token**. The server generates it on the first visit to `/register`, stores it in `storage/app/private/administrator-setup-token` and writes it once to the logs as a warning:
+
+```text
+No administrator exists yet. Register the first account with this setup token to become administrator: <token>
+```
+
+Read it with `tail storage/logs/laravel.log`, or with `php artisan pail` during development. Register with the token to become the administrator. Registration is refused without the correct token, so nobody else can take the administrator account by registering first. The token is deleted once an administrator exists. Later registrations no longer ask for it, and those accounts get the standard `user` profile.
+
+`LOG_LEVEL` must be `warning` or lower for the token to appear in the logs. Otherwise, read the token file or use `app:create-admin`.
+
+### Development data
+
+`php artisan db:seed` creates the profiles and permissions in every environment. In the `local` and `testing` environments, it also creates the administrator `test@example.com` with the password `password`.
+
 ## Development
 
 ```sh
@@ -112,6 +140,7 @@ The application is available at <http://localhost:8000>.
 ```sh
 php artisan migrate                    # Apply pending migrations
 php artisan migrate:fresh --seed       # Drop all tables, migrate and seed (destroys data)
+php artisan app:create-admin           # Create an administrator
 php artisan make:migration <name>      # Create a migration
 ```
 

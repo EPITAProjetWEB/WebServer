@@ -13,12 +13,17 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * Outside local development no user is seeded: the administrator is created with
+     * `php artisan app:create-admin`, or is the first account to register.
      */
     public function run(): void
     {
         $this->call(RbacSeeder::class);
 
-        // User::factory(10)->create();
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
 
         $user = User::factory()->create([
             'name' => 'Test User',
