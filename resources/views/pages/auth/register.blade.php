@@ -54,6 +54,19 @@
                 viewable
             />
 
+            @if ($requiresSetupToken)
+                <!-- Administrator Setup Token -->
+                <flux:input
+                    name="setup_token"
+                    :label="__('Setup token')"
+                    :description="__('This server has no administrator yet. The first account becomes the administrator and needs the setup token written to the server logs.')"
+                    type="password"
+                    required
+                    autocomplete="off"
+                    viewable
+                />
+            @endif
+
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
                     {{ __('Create account') }}
