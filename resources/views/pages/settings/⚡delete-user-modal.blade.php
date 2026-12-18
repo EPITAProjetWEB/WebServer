@@ -1,7 +1,9 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Enums\AuditAction;
 use App\Livewire\Actions\Logout;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -12,12 +14,16 @@ new class extends Component {
 
     /**
      * Delete the currently authenticated user.
+     *
+     * The deletion is logged first: the entry keeps a snapshot of the user.
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(Logout $logout, AuditLogger $auditLogger): void
     {
         $this->validate([
             'password' => $this->currentPasswordRules(),
         ]);
+
+        $auditLogger->log(AuditAction::AccountDeleted, Auth::user());
 
         tap(Auth::user(), $logout(...))->delete();
 

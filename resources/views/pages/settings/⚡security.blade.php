@@ -1,6 +1,8 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Enums\AuditAction;
+use App\Services\AuditLogger;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +68,7 @@ new #[Title('Security settings')] class extends Component {
     /**
      * Update the password for the currently authenticated user.
      */
-    public function updatePassword(): void
+    public function updatePassword(AuditLogger $auditLogger): void
     {
         try {
             $validated = $this->validate([
@@ -82,6 +84,8 @@ new #[Title('Security settings')] class extends Component {
         Auth::user()->update([
             'password' => $validated['password'],
         ]);
+
+        $auditLogger->log(AuditAction::PasswordUpdated, Auth::user());
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

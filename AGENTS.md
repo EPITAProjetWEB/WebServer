@@ -1,4 +1,39 @@
 <laravel-boost-guidelines>
+=== .ai/audit-log rules ===
+
+# Audit log
+
+Every important action is recorded in the `audit_logs` table, so administrators can see who did what, on what and when. Entries are append-only (the model refuses updates and deletes) and keep a snapshot of the user (`user_name`, `user_email`) and of the subject (`subject_label`), so they stay readable after either is deleted. They are read in the **Logs** menu, protected by the `logs.view` permission.
+
+## Every important action of a new feature must be logged
+
+When you add a feature that creates, updates, deletes, downloads, exports, shares, grants or otherwise changes something:
+
+1. Add a case to `App\Enums\AuditAction`, with a `domain.action` value (e.g. `invoice.created`) and a label in `label()`. Never rename an existing value, because it is stored in the database. Add the domain's color to `color()` when it is new.
+2. Call the generic method once the action has succeeded: `app(AuditLogger::class)->log(AuditAction::InvoiceCreated, $invoice, ['amount' => $invoice->amount])`, or inject `App\Services\AuditLogger` into the action/component. The user defaults to the authenticated one; pass `user:` explicitly when there is none (registration, events). For a deletion, log before deleting so the subject label is captured.
+3. For an update, log only the changed fields, as `['field' => ['old' => ..., 'new' => ...]]`, and log nothing when nothing changed.
+4. Never put secrets in the properties: passwords, tokens, 2FA secrets, recovery codes, file contents.
+5. Authentication events are recorded by `App\Listeners\RecordAuthenticationEvents` (auto-discovered `handle*` methods). Listen to a framework or package event there rather than logging in a controller when such an event exists.
+6. Test that the action writes the expected entry (see `tests/Feature/AuditLog`).
+
+=== .ai/rbac rules ===
+
+# Access control (RBAC)
+
+The application uses its own role-based access control: users have one or more profiles, and each profile grants permissions. Tables: `permissions` and `profiles` (each with a unique `code` and a human-readable `description`), `permission_profile` and `profile_user`. A user's permissions are the union of their profiles' permissions.
+
+## Every new feature must be protected by a permission
+
+When you add a feature, page, Livewire component, route or action that not every user should reach:
+
+1. Add a permission code to `database/seeders/RbacSeeder.php` (`$permissions`), with a short human-readable description. Codes are lowercase `domain.action`, e.g. `invoices.view`, `invoices.manage`. Reuse an existing code when it already fits; never rename an existing code, because the code is the stable identifier.
+2. Assign the code to the right profiles in the same seeder (`$profiles`). `admin` uses `'*'` and gets every permission automatically; add the code explicitly to any other profile that should have it. If no profile fits, ask the user before creating one.
+3. Check the permission with Laravel's authorization by its code, never with profile codes: `->middleware('can:invoices.view')` on routes, `$this->authorize('invoices.manage')` in Livewire actions, `@can('invoices.manage')` in Blade, `$user->can(...)` elsewhere. A `Gate::before` hook in `AppServiceProvider` resolves codes against the database, and an unknown code simply denies access, so double-check the spelling.
+4. Test both sides: a user whose profile has the permission is allowed, and a user without it gets 403 (see `tests/Feature/RbacTest.php` for the `profileWithPermissions()` helper pattern).
+5. Run `php artisan db:seed --class=RbacSeeder` to sync locally. The seeder is idempotent.
+
+Ask the user which profiles should get a new permission when it is not obvious.
+
 === foundation rules ===
 
 # Laravel Boost Guidelines
@@ -162,23 +197,5 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
 - Rerun a test after each change to it.
 - Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
-
-=== .ai/rbac rules ===
-
-# Access control (RBAC)
-
-The application uses its own role-based access control: users have one or more profiles, and each profile grants permissions. Tables: `permissions` and `profiles` (each with a unique `code` and a human-readable `description`), `permission_profile` and `profile_user`. A user's permissions are the union of their profiles' permissions.
-
-## Every new feature must be protected by a permission
-
-When you add a feature, page, Livewire component, route or action that not every user should reach:
-
-1. Add a permission code to `database/seeders/RbacSeeder.php` (`$permissions`), with a short human-readable description. Codes are lowercase `domain.action`, e.g. `invoices.view`, `invoices.manage`. Reuse an existing code when it already fits; never rename an existing code, because the code is the stable identifier.
-2. Assign the code to the right profiles in the same seeder (`$profiles`). `admin` uses `'*'` and gets every permission automatically; add the code explicitly to any other profile that should have it. If no profile fits, ask the user before creating one.
-3. Check the permission with Laravel's authorization by its code, never with profile codes: `->middleware('can:invoices.view')` on routes, `$this->authorize('invoices.manage')` in Livewire actions, `@can('invoices.manage')` in Blade, `$user->can(...)` elsewhere. A `Gate::before` hook in `AppServiceProvider` resolves codes against the database, and an unknown code simply denies access, so double-check the spelling.
-4. Test both sides: a user whose profile has the permission is allowed, and a user without it gets 403 (see `tests/Feature/RbacTest.php` for the `profileWithPermissions()` helper pattern).
-5. Run `php artisan db:seed --class=RbacSeeder` to sync locally. The seeder is idempotent.
-
-Ask the user which profiles should get a new permission when it is not obvious.
 
 </laravel-boost-guidelines>
