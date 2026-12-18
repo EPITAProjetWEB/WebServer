@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\AiRequest;
 use App\Models\Document;
 use App\Models\StoredFile;
 use App\Models\User;
@@ -96,20 +95,6 @@ test('an administrator can delete an account together with its documents and fil
     expect(User::query()->find($target->id))->toBeNull()
         ->and(Document::query()->where('user_id', $target->id)->count())->toBe(0)
         ->and(StoredFile::query()->whereIn('id', $fileIds)->count())->toBe(0);
-});
-
-test('deleting an account keeps its AI requests for the cost history', function () {
-    $target = User::factory()->create();
-    $request = AiRequest::factory()->for($target)->create();
-
-    $this->actingAs(userWithPermissions(['users.view', 'users.manage']));
-
-    Livewire::test('pages::admin.users')
-        ->call('confirmDeletion', $target->id)
-        ->call('deleteUser');
-
-    expect($request->fresh())->not->toBeNull()
-        ->and($request->fresh()->user_id)->toBeNull();
 });
 
 test('an administrator cannot delete their own account from the admin area', function () {

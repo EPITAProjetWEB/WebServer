@@ -1,9 +1,8 @@
 <?php
 
-use App\Actions\Documents\DeleteDocument;
+use App\Actions\Users\DeleteUser;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
-use App\Models\Document;
 use App\Models\Profile;
 use App\Models\User;
 use Flux\Flux;
@@ -179,7 +178,7 @@ new #[Title('Users')] class extends Component {
     /**
      * Delete the user chosen in the confirmation modal, with their documents.
      */
-    public function deleteUser(DeleteDocument $deleteDocument): void
+    public function deleteUser(DeleteUser $deleteUser): void
     {
         $this->authorize('users.manage');
 
@@ -191,11 +190,7 @@ new #[Title('Users')] class extends Component {
             return;
         }
 
-        // Delete through the action so the stored files go away with the documents.
-        $user->documents()->with(['file', 'originalFile'])->get()
-            ->each(fn (Document $document) => $deleteDocument->handle($document));
-
-        $user->delete();
+        $deleteUser->handle($user);
 
         Log::info('Administrator deleted an account.', [
             'admin_id' => Auth::id(),
@@ -274,7 +269,7 @@ new #[Title('Users')] class extends Component {
                 <tr wire:key="user-{{ $user->id }}" data-test="user-row">
                     <td class="px-4 py-3">
                         <div class="font-medium text-zinc-900 dark:text-white">
-                            {{ $user->name }}
+                            <a href="{{ route('admin.users.edit', $user) }}" wire:navigate class="hover:underline" data-test="edit-user-link">{{ $user->name }}</a>
                             @if ($user->is(auth()->user()))
                                 <flux:badge size="sm" class="ms-1">{{ __('You') }}</flux:badge>
                             @endif

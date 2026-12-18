@@ -7,6 +7,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
         ->middleware('can:users.view')
         ->name('users');
 
+    Route::livewire('users/{user}', 'pages::admin.user-edit')
+        ->middleware('can:users.view')
+        ->name('users.edit');
+
     Route::livewire('documents', 'pages::admin.documents')
         ->middleware('can:documents.manage_all')
         ->name('documents');

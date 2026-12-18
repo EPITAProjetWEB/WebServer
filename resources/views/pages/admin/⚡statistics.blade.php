@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\AiRequest;
 use App\Models\Document;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -35,8 +34,9 @@ new #[Title('Statistics')] class extends Component {
             'newUsers' => User::query()->where('created_at', '>=', $since)->count(),
             'documents' => Document::query()->count(),
             'newDocuments' => Document::query()->where('created_at', '>=', $since)->count(),
-            'aiRequests' => AiRequest::query()->count(),
-            'newAiRequests' => AiRequest::query()->where('created_at', '>=', $since)->count(),
+            // TODO: hardcoded until the AI feature provides its usage table.
+            'aiRequests' => 0,
+            'newAiRequests' => 0,
         ];
     }
 
@@ -90,25 +90,25 @@ new #[Title('Statistics')] class extends Component {
         <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-700">
             <table class="w-full text-start text-sm">
                 <thead class="bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-                    <tr>
-                        <th class="px-4 py-3 text-start font-medium">{{ __('Name') }}</th>
-                        <th class="px-4 py-3 text-end font-medium">{{ __('Documents') }}</th>
-                    </tr>
+                <tr>
+                    <th class="px-4 py-3 text-start font-medium">{{ __('Name') }}</th>
+                    <th class="px-4 py-3 text-end font-medium">{{ __('Documents') }}</th>
+                </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
-                    @forelse ($this->topUsers as $user)
-                        <tr wire:key="top-user-{{ $user->id }}">
-                            <td class="px-4 py-3">
-                                <div class="font-medium text-zinc-900 dark:text-white">{{ $user->name }}</div>
-                                <div class="text-zinc-500 dark:text-zinc-400">{{ $user->email }}</div>
-                            </td>
-                            <td class="px-4 py-3 text-end">{{ $user->documents_count }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="2" class="px-4 py-6 text-center text-zinc-500">{{ __('No document yet.') }}</td>
-                        </tr>
-                    @endforelse
+                @forelse ($this->topUsers as $user)
+                    <tr wire:key="top-user-{{ $user->id }}">
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-zinc-900 dark:text-white">{{ $user->name }}</div>
+                            <div class="text-zinc-500 dark:text-zinc-400">{{ $user->email }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-end">{{ $user->documents_count }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="2" class="px-4 py-6 text-center text-zinc-500">{{ __('No document yet.') }}</td>
+                    </tr>
+                @endforelse
                 </tbody>
             </table>
         </div>
