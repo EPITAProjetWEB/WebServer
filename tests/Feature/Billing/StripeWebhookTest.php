@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AiCreditMovementType;
 use App\Enums\AuditAction;
 use App\Enums\PurchaseType;
 use App\Models\AuditLog;
@@ -40,7 +41,9 @@ test('a paid credit pack checkout adds the credits, records the purchase and iss
         ->amount->toBe(800)
         ->stripe_reference->toBe($session['id'])
         ->and($purchase->invoice)->not->toBeNull()
-        ->and($purchase->invoice->buyer)->toMatchArray(['name' => 'Ada Lovelace', 'city' => 'Paris', 'country' => 'FR']);
+        ->and($purchase->invoice->buyer)->toMatchArray(['name' => 'Ada Lovelace', 'city' => 'Paris', 'country' => 'FR'])
+        ->and($user->aiCreditMovements()->sole()->only('type', 'credits_delta', 'purchase_id'))
+        ->toBe(['type' => AiCreditMovementType::Purchase, 'credits_delta' => 50, 'purchase_id' => $purchase->id]);
 
     expect(AuditLog::query()->pluck('action')->all())
         ->toEqualCanonicalizing([AuditAction::InvoiceGenerated, AuditAction::CreditsPurchased]);

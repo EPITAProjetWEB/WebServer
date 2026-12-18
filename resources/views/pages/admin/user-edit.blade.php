@@ -269,6 +269,10 @@ new #[Title('Edit user')] class extends Component {
         @endif
     </form>
 
+    @can('billing.view_all')
+        <livewire:pages::admin.user-billing :user="$user" />
+    @endcan
+
     @if ($canManage && ! $isSelf)
         <div class="max-w-xl space-y-4">
             <flux:heading size="lg">{{ __('Account') }}</flux:heading>

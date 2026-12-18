@@ -92,12 +92,12 @@ test('another user cannot download the invoice', function () {
         ->assertForbidden();
 });
 
-test('a user with billing.manage_all downloads any invoice', function () {
+test('a user with billing.view_all downloads any invoice', function () {
     Storage::fake('invoices');
     $invoice = Invoice::factory()->create();
     Storage::disk('invoices')->put($invoice->pdf_path, '%PDF-1.7');
 
-    $this->actingAs(userWithPermissions(['billing.manage_all']))
+    $this->actingAs(userWithPermissions(['billing.view_all']))
         ->get(route('billing.invoices.download', [$invoice, 'pdf']))
         ->assertOk();
 });

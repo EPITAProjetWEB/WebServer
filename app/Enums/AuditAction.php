@@ -44,6 +44,9 @@ enum AuditAction: string
     case SubscriptionResumed = 'billing.subscription_resumed';
     case InvoiceGenerated = 'billing.invoice_generated';
     case InvoiceDownloaded = 'billing.invoice_downloaded';
+    case AiBalanceAdjusted = 'billing.balance_adjusted';
+    case ComplimentarySubscriptionGranted = 'billing.complimentary_granted';
+    case ComplimentarySubscriptionRevoked = 'billing.complimentary_revoked';
 
     /**
      * Get the human-readable name of the action.
@@ -82,6 +85,9 @@ enum AuditAction: string
             self::SubscriptionResumed => __('Subscription resumed'),
             self::InvoiceGenerated => __('Invoice generated'),
             self::InvoiceDownloaded => __('Invoice downloaded'),
+            self::AiBalanceAdjusted => __('AI balance adjusted'),
+            self::ComplimentarySubscriptionGranted => __('Complimentary subscription granted'),
+            self::ComplimentarySubscriptionRevoked => __('Complimentary subscription revoked'),
         };
     }
 

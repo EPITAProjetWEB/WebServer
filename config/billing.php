@@ -36,7 +36,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | A monthly subscription giving unlimited AI requests while it is active.
-    | The Stripe price is created by `php artisan billing:setup-stripe`.
+    | The Stripe price is created by `php artisan billing:setup-stripe`, with
+    | the 100% coupon that administrators use to grant it for free.
     |
     */
 
@@ -45,6 +46,7 @@ return [
         'type' => 'default',
         'price_id' => env('STRIPE_SUBSCRIPTION_PRICE'),
         'price' => 999,
+        'complimentary_coupon' => env('STRIPE_COMPLIMENTARY_COUPON', 'ai_unlimited_complimentary'),
     ],
 
     /*

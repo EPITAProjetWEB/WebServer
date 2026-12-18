@@ -2,6 +2,7 @@
 
 namespace App\Actions\Billing;
 
+use App\Enums\AiCreditMovementType;
 use App\Enums\AuditAction;
 use App\Enums\PurchaseType;
 use App\Models\Purchase;
@@ -61,6 +62,12 @@ class FulfillCreditPackPurchase
                 ]);
 
                 User::query()->whereKey($user->getKey())->increment('ai_credits', $pack['credits']);
+
+                $user->aiCreditMovements()->create([
+                    'type' => AiCreditMovementType::Purchase,
+                    'credits_delta' => $pack['credits'],
+                    'purchase_id' => $purchase->id,
+                ]);
 
                 $this->generateInvoice->handle($purchase, GenerateInvoice::buyerFrom(
                     $user,

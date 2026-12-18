@@ -137,12 +137,19 @@ The application is available at <http://localhost:8000>.
 
 Every account gets **10 free AI requests**. Users can then buy credit packs (one credit pays for one request, and credits never expire) or subscribe to **AI Unlimited** (€9.99/month) for unlimited requests. They manage all of this in **Settings → Billing**, which shows the requests left, the subscription status and the purchase history. Payments go through Stripe Checkout in test mode, and every payment produces an invoice in two forms: a Factur-X PDF (PDF/A-3 with the XML embedded) and a standalone EN 16931 (CII) XML. The packs, prices, VAT rate and seller details are in `config/billing.php`.
 
+Administrators manage billing from the admin space:
+
+- **Administration → Billing** (`billing.view_all`) shows revenue, paid and complimentary subscribers, and the latest payments of every user, with search and invoice downloads.
+- The **user page** gets a billing panel with the user's balances, payments and invoices, and the history of their AI requests and balance changes. With `billing.adjust`, administrators can add or remove free requests and credits (with a reason) and give a complimentary subscription. That is a real Stripe subscription with a 100% coupon, optionally ending on a chosen date, and it can be revoked at any time. Paid subscriptions are only ever cancelled by their owner.
+
+Every AI request and balance change is recorded in `ai_credit_movements`.
+
 Future AI features call `App\Services\Billing\AiRequestQuota::consume($user)` before each request. It throws `InsufficientAiCreditsException` when nothing is left.
 
 ### Local setup
 
 1. Copy the test keys from <https://dashboard.stripe.com/test/apikeys> to `STRIPE_KEY` and `STRIPE_SECRET` in `.env`.
-2. Create the subscription product and price, then copy the printed `STRIPE_SUBSCRIPTION_PRICE` line to `.env`:
+2. Create the subscription product, its price and the 100% complimentary coupon, then copy the printed `STRIPE_SUBSCRIPTION_PRICE` line to `.env`:
 
    ```sh
    php artisan billing:setup-stripe

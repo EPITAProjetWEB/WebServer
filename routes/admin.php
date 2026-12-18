@@ -19,6 +19,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
         ->middleware('can:stats.view')
         ->name('statistics');
 
+    Route::livewire('billing', 'pages::admin.billing')
+        ->middleware('can:billing.view_all')
+        ->name('billing');
+
     Route::livewire('costs', 'pages::admin.costs')
         ->middleware('can:costs.view')
         ->name('costs');

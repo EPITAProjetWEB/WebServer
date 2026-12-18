@@ -24,7 +24,8 @@ class RbacSeeder extends Seeder
         'documents.manage_all' => 'View and manage every user\'s documents',
         'logs.view' => 'View the audit logs',
         'billing.manage' => 'Buy AI credits, subscribe and download own invoices',
-        'billing.manage_all' => 'Download every user\'s invoices',
+        'billing.view_all' => 'View every user\'s payments, invoices, AI balances and AI usage',
+        'billing.adjust' => 'Adjust users\' AI balances and grant complimentary subscriptions',
     ];
 
     /**

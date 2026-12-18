@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * Users download their own invoices with `billing.manage`;
- * `billing.manage_all` reaches every user's invoices.
+ * `billing.view_all` reaches every user's invoices.
  */
 class InvoicePolicy
 {
@@ -16,7 +16,7 @@ class InvoicePolicy
      */
     public function view(User $user, Invoice $invoice): bool
     {
-        if ($user->hasPermission('billing.manage_all')) {
+        if ($user->hasPermission('billing.view_all')) {
             return true;
         }
 

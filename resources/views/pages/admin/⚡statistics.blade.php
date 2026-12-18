@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AiCreditMovementType;
+use App\Models\AiCreditMovement;
 use App\Models\Document;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -34,9 +36,8 @@ new #[Title('Statistics')] class extends Component {
             'newUsers' => User::query()->where('created_at', '>=', $since)->count(),
             'documents' => Document::query()->count(),
             'newDocuments' => Document::query()->where('created_at', '>=', $since)->count(),
-            // TODO: hardcoded until the AI feature provides its usage table.
-            'aiRequests' => 0,
-            'newAiRequests' => 0,
+            'aiRequests' => AiCreditMovement::query()->where('type', AiCreditMovementType::Usage)->count(),
+            'newAiRequests' => AiCreditMovement::query()->where('type', AiCreditMovementType::Usage)->where('created_at', '>=', $since)->count(),
         ];
     }
 

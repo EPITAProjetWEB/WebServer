@@ -7,9 +7,10 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\ExceptionInterface as StripeException;
+use Stripe\Exception\InvalidRequestException;
 
 #[Signature('billing:setup-stripe')]
-#[Description('Create the subscription product and monthly price in the Stripe sandbox and print the price id')]
+#[Description('Create the subscription product, its monthly price and the complimentary coupon in the Stripe sandbox')]
 class SetupStripeBilling extends Command
 {
     /**
@@ -51,6 +52,8 @@ class SetupStripeBilling extends Command
             } else {
                 $this->components->info('The monthly price already exists.');
             }
+
+            $this->ensureComplimentaryCoupon();
         } catch (StripeException $exception) {
             $this->components->error('Stripe error: '.$exception->getMessage());
 
@@ -62,5 +65,28 @@ class SetupStripeBilling extends Command
         $this->line('STRIPE_SUBSCRIPTION_PRICE='.$price->id);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Create the 100% coupon used to grant complimentary subscriptions, unless it exists.
+     */
+    protected function ensureComplimentaryCoupon(): void
+    {
+        $couponId = config('billing.subscription.complimentary_coupon');
+
+        try {
+            Cashier::stripe()->coupons->retrieve($couponId);
+
+            $this->components->info('The complimentary coupon already exists.');
+        } catch (InvalidRequestException) {
+            Cashier::stripe()->coupons->create([
+                'id' => $couponId,
+                'name' => 'Complimentary '.config('billing.subscription.name'),
+                'percent_off' => 100,
+                'duration' => 'forever',
+            ]);
+
+            $this->components->info('Created the complimentary coupon '.$couponId.'.');
+        }
     }
 }

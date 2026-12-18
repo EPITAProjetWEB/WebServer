@@ -9,7 +9,7 @@ use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number;
-use Laravel\Cashier\Subscription;
+use App\Models\Subscription;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -76,7 +76,7 @@ new #[Title('Billing')] class extends Component {
 
         $subscription = $this->subscription;
 
-        if ($subscription === null || ! $subscription->active() || $subscription->onGracePeriod()) {
+        if ($subscription === null || $subscription->is_complimentary || ! $subscription->active() || $subscription->onGracePeriod()) {
             return;
         }
 
@@ -102,7 +102,7 @@ new #[Title('Billing')] class extends Component {
 
         $subscription = $this->subscription;
 
-        if ($subscription === null || ! $subscription->onGracePeriod()) {
+        if ($subscription === null || $subscription->is_complimentary || ! $subscription->onGracePeriod()) {
             return;
         }
 
@@ -272,6 +272,8 @@ new #[Title('Billing')] class extends Component {
                             <flux:heading>{{ config('billing.subscription.name') }}</flux:heading>
                             @if ($this->subscription === null || $this->subscription->ended())
                                 <flux:badge size="sm">{{ __('Not subscribed') }}</flux:badge>
+                            @elseif ($this->subscription->is_complimentary)
+                                <flux:badge size="sm" color="purple">{{ __('Complimentary') }}</flux:badge>
                             @elseif ($this->subscription->onGracePeriod())
                                 <flux:badge size="sm" color="amber">{{ __('Cancelled') }}</flux:badge>
                             @elseif ($this->subscription->pastDue() || $this->subscription->hasIncompletePayment())
@@ -282,7 +284,11 @@ new #[Title('Billing')] class extends Component {
                         </div>
 
                         <flux:text class="mt-1">
-                            @if ($this->subscription?->onGracePeriod())
+                            @if ($this->subscription?->valid() && $this->subscription->is_complimentary)
+                                {{ $this->subscription->ends_at
+                                    ? __('Unlimited AI requests offered to you until :date.', ['date' => $this->subscription->ends_at->format('F j, Y')])
+                                    : __('Unlimited AI requests offered to you.') }}
+                            @elseif ($this->subscription?->onGracePeriod())
                                 {{ __('Unlimited AI requests until :date.', ['date' => $this->subscription->ends_at->format('F j, Y')]) }}
                             @elseif ($this->subscription?->active())
                                 {{ __('Unlimited AI requests, renewed every month. Subscribed since :date.', ['date' => $this->subscription->created_at->format('F j, Y')]) }}
@@ -299,7 +305,7 @@ new #[Title('Billing')] class extends Component {
                             <flux:button variant="primary" icon="sparkles" wire:click="subscribe" data-test="subscribe-button">
                                 {{ __('Subscribe') }}
                             </flux:button>
-                        @else
+                        @elseif (! $this->subscription->is_complimentary)
                             <flux:button icon="credit-card" wire:click="manageBilling">{{ __('Payment methods') }}</flux:button>
 
                             @if ($this->subscription->onGracePeriod())

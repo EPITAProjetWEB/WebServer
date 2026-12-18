@@ -23,7 +23,7 @@
                     @endcan
                 </flux:sidebar.group>
 
-                @canany(['users.view', 'documents.manage_all', 'stats.view', 'costs.view', 'logs.view'])
+                @canany(['users.view', 'documents.manage_all', 'stats.view', 'billing.view_all', 'costs.view', 'logs.view'])
                     <flux:sidebar.group :heading="__('Administration')" class="grid">
                         @can('users.view')
                             <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users*')" wire:navigate>
@@ -40,6 +40,12 @@
                         @can('stats.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('admin.statistics')" :current="request()->routeIs('admin.statistics')" wire:navigate>
                                 {{ __('Statistics') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('billing.view_all')
+                            <flux:sidebar.item icon="receipt-percent" :href="route('admin.billing')" :current="request()->routeIs('admin.billing')" wire:navigate>
+                                {{ __('Billing') }}
                             </flux:sidebar.item>
                         @endcan
 

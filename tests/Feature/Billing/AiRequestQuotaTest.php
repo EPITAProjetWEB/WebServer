@@ -59,3 +59,37 @@ test('a cancelled subscription that has ended no longer gives unlimited requests
 
     expect(app(AiRequestQuota::class)->remaining($user))->toBe(1);
 });
+
+test('every AI request is recorded with what paid for it', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['free_ai_requests' => 1, 'ai_credits' => 1])->save();
+    $quota = app(AiRequestQuota::class);
+
+    $quota->consume($user);
+    $quota->consume($user);
+
+    expect($user->aiCreditMovements()->orderBy('id')->get(['type', 'covered_by', 'free_requests_delta', 'credits_delta'])->toArray())->toBe([
+        ['type' => 'usage', 'covered_by' => 'free_request', 'free_requests_delta' => -1, 'credits_delta' => 0],
+        ['type' => 'usage', 'covered_by' => 'credit', 'free_requests_delta' => 0, 'credits_delta' => -1],
+    ]);
+});
+
+test('a request covered by the subscription is recorded without changing any balance', function () {
+    $user = subscribedUser();
+
+    $movement = app(AiRequestQuota::class)->consume($user);
+
+    expect($movement)
+        ->covered_by->toBe('subscription')
+        ->free_requests_delta->toBe(0)
+        ->credits_delta->toBe(0);
+});
+
+test('a refused request is not recorded', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['free_ai_requests' => 0, 'ai_credits' => 0])->save();
+
+    rescue(fn () => app(AiRequestQuota::class)->consume($user), report: false);
+
+    expect($user->aiCreditMovements()->exists())->toBeFalse();
+});

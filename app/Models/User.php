@@ -144,6 +144,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Get every movement of the user's AI balances, AI requests included.
+     *
+     * @return HasMany<AiCreditMovement, $this>
+     */
+    public function aiCreditMovements(): HasMany
+    {
+        return $this->hasMany(AiCreditMovement::class);
+    }
+
+    /**
      * Determine whether the user has the profile with the given code.
      */
     public function hasProfile(string $code): bool

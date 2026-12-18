@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
 
 /**
  * A paid purchase: a credit pack or one period of the subscription.
@@ -50,6 +51,14 @@ class Purchase extends Model
             'amount' => 'integer',
             'paid_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the amount formatted in the purchase currency, e.g. "€8.00".
+     */
+    public function formattedAmount(): string
+    {
+        return (string) Number::currency($this->amount / 100, in: strtoupper($this->currency), locale: 'en');
     }
 
     /**

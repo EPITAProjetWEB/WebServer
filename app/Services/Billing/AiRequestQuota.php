@@ -2,8 +2,11 @@
 
 namespace App\Services\Billing;
 
+use App\Enums\AiCreditMovementType;
 use App\Exceptions\InsufficientAiCreditsException;
+use App\Models\AiCreditMovement;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Decides whether a user may make an AI request, and pays for it.
@@ -42,33 +45,55 @@ class AiRequestQuota
     }
 
     /**
-     * Pay for one AI request: nothing for subscribers, otherwise a free
-     * request, otherwise a credit.
+     * Pay for one AI request and record it: nothing for subscribers,
+     * otherwise a free request, otherwise a credit.
      *
      * Each decrement is conditional, so concurrent requests never drive a
      * balance below zero.
      *
      * @throws InsufficientAiCreditsException
      */
-    public function consume(User $user): void
+    public function consume(User $user): AiCreditMovement
     {
         if ($this->hasUnlimitedAccess($user)) {
-            return;
+            return $this->record($user, AiCreditMovement::COVERED_BY_SUBSCRIPTION);
         }
 
-        foreach (['free_ai_requests', 'ai_credits'] as $balance) {
-            $decremented = User::query()
-                ->whereKey($user->getKey())
-                ->where($balance, '>', 0)
-                ->decrement($balance);
+        $balances = [
+            'free_ai_requests' => AiCreditMovement::COVERED_BY_FREE_REQUEST,
+            'ai_credits' => AiCreditMovement::COVERED_BY_CREDIT,
+        ];
 
-            if ($decremented === 1) {
+        foreach ($balances as $balance => $coveredBy) {
+            $movement = DB::transaction(function () use ($user, $balance, $coveredBy): ?AiCreditMovement {
+                $decremented = User::query()
+                    ->whereKey($user->getKey())
+                    ->where($balance, '>', 0)
+                    ->decrement($balance);
+
+                return $decremented === 1 ? $this->record($user, $coveredBy) : null;
+            });
+
+            if ($movement !== null) {
                 $user->refresh();
 
-                return;
+                return $movement;
             }
         }
 
         throw new InsufficientAiCreditsException(__('You have no AI requests left. Buy a credit pack or subscribe to continue.'));
+    }
+
+    /**
+     * Record an AI request in the user's movements.
+     */
+    protected function record(User $user, string $coveredBy): AiCreditMovement
+    {
+        return $user->aiCreditMovements()->create([
+            'type' => AiCreditMovementType::Usage,
+            'free_requests_delta' => $coveredBy === AiCreditMovement::COVERED_BY_FREE_REQUEST ? -1 : 0,
+            'credits_delta' => $coveredBy === AiCreditMovement::COVERED_BY_CREDIT ? -1 : 0,
+            'covered_by' => $coveredBy,
+        ]);
     }
 }
