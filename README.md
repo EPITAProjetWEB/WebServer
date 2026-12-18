@@ -11,13 +11,21 @@ A Laravel 13 web application built on the Livewire starter kit: Livewire 4, Flux
 | Node.js  | `^22.18.0`, `^24.11.0` or `>=26.0.0`     | Required by Vite+                                |
 | npm      | Bundled with Node.js                     |                                                  |
 | SQLite   | 3, with the PHP `pdo_sqlite` extension   | Default database, no server to run               |
+| LibreOffice | Any recent version (`soffice` binary) | Converts uploaded DOCX documents to PDF          |
 
-PHP also needs the usual Laravel extensions (`ctype`, `dom`, `fileinfo`, `mbstring`, `openssl`, `tokenizer`, `xml`, ...). Run `composer check-platform-reqs` to verify your installation.
+PHP also needs the usual Laravel extensions (`ctype`, `dom`, `fileinfo`, `mbstring`, `openssl`, `tokenizer`, `xml`, `zip`, ...). Run `composer check-platform-reqs` to verify your installation.
 
 ### macOS (Homebrew)
 
 ```sh
 brew install php@8.4 composer node
+brew install --cask libreoffice
+```
+
+Homebrew does not put `soffice` on the `PATH`, so set it in `.env`:
+
+```ini
+LIBREOFFICE_BINARY=/Applications/LibreOffice.app/Contents/MacOS/soffice
 ```
 
 ### Linux
@@ -52,6 +60,12 @@ On Arch, also enable these extensions in `/etc/php/php.ini` by removing the lead
 extension=iconv
 extension=pdo_sqlite
 extension=sqlite3
+```
+
+Install LibreOffice too. Only Writer is needed. For example, on Ubuntu:
+
+```sh
+sudo apt install -y --no-install-recommends libreoffice-writer-nogui
 ```
 
 Then, on any distribution, install Node.js with [nvm](https://github.com/nvm-sh/nvm), as distribution packages can be too old:
