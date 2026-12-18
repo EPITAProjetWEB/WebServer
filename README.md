@@ -183,13 +183,183 @@ php artisan optimize:clear             # Clear all caches
 
 ## Updating
 
-After pulling changes:
+After pulling changes in development:
 
 ```sh
 composer install
 npm install
 php artisan migrate
 ```
+
+## Production deployment
+
+These steps deploy to a Debian or Ubuntu server with Apache 2.4 and `mod_php`, with the application in `/var/www/WebServer`. Run the commands from that directory. Replace `example.com` with your domain.
+
+### 1. Install the system packages
+
+Install PHP 8.4 with the extensions listed in [Linux](#linux), plus `libapache2-mod-php8.4`, Apache, Composer, Node.js and LibreOffice Writer. Then enable URL rewriting:
+
+```sh
+sudo a2enmod rewrite
+```
+
+### 2. Get the code and install the dependencies
+
+```sh
+sudo git clone <repository-url> /var/www/WebServer
+cd /var/www/WebServer
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+```
+
+Node.js is only needed to build the assets in `public/build`.
+
+### 3. Configure the environment
+
+```sh
+cp .env.example .env
+php artisan key:generate
+```
+
+Then edit `.env`:
+
+```ini
+APP_NAME="WebServer"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://example.com
+
+LOG_LEVEL=warning
+
+LIBREOFFICE_BINARY=/usr/bin/soffice
+
+MAIL_MAILER=smtp
+MAIL_HOST=...
+MAIL_PORT=587
+MAIL_USERNAME=...
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS="no-reply@example.com"
+```
+
+- Never set `APP_DEBUG=true` in production, because error pages would show secrets.
+- Generate `APP_KEY` only once. A new key logs everyone out and makes encrypted data unreadable, including the two-factor secrets.
+- `LOG_LEVEL` must be `warning` or lower for the [setup token](#by-registering-with-the-setup-token) to be logged.
+- Configure a real mailer, because registration sends an email verification link.
+
+### 4. Create the database
+
+```sh
+touch database/database.sqlite
+php artisan migrate --force
+```
+
+`--force` is required, because Laravel asks for confirmation before migrating in production. The permissions and profiles are created along with the first administrator, so no seeding is needed. Do not run `php artisan db:seed` without `--class=RbacSeeder` in production.
+
+### 5. Set the file permissions
+
+Apache runs as `www-data`, which must be able to write the logs, the cache, the uploaded documents and the SQLite database, as well as its directory:
+
+```sh
+sudo chown -R www-data:www-data storage bootstrap/cache database
+```
+
+Run this again after running `artisan` as `root`, because files created by `root` cannot be written by Apache.
+
+### 6. Configure Apache
+
+Point the virtual host at `public/`, not the project root. Otherwise `.env` and the database could be downloaded:
+
+```apache
+<VirtualHost *:80>
+    ServerName example.com
+    DocumentRoot /var/www/WebServer/public
+
+    <Directory /var/www/WebServer/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+```
+
+Enable HTTPS, for example with Certbot:
+
+```sh
+sudo apt install -y certbot python3-certbot-apache
+sudo certbot --apache -d example.com
+```
+
+Passkeys only work over HTTPS.
+
+Documents can be up to 10 MB (`DOCUMENTS_MAX_UPLOAD_KB`), which is above the PHP default. In `/etc/php/8.4/apache2/php.ini`, set:
+
+```ini
+upload_max_filesize = 12M
+post_max_size = 16M
+```
+
+Then reload Apache:
+
+```sh
+sudo systemctl reload apache2
+```
+
+### 7. Run the queue worker and the scheduler
+
+The scheduler queues the hourly document integrity check, and the queue worker runs it. Create `/etc/systemd/system/webserver-queue.service`:
+
+```ini
+[Unit]
+Description=WebServer queue worker
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/WebServer
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then start it, and add the scheduler to the crontab of `www-data`:
+
+```sh
+sudo systemctl enable --now webserver-queue
+echo '* * * * * cd /var/www/WebServer && php artisan schedule:run >> /dev/null 2>&1' | sudo crontab -u www-data -
+```
+
+### 8. Cache the configuration
+
+```sh
+php artisan optimize
+```
+
+This caches the configuration, routes, events and views. Run it again after every change to `.env`, because the cached configuration ignores the file.
+
+### 9. Create the first administrator
+
+Follow [First administrator](#first-administrator): run `php artisan app:create-admin`, or open `/register` and use the setup token from `storage/logs/laravel.log`.
+
+### Updating production
+
+```sh
+cd /var/www/WebServer
+php artisan down
+git pull
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+php artisan migrate --force
+php artisan optimize
+php artisan queue:restart
+sudo chown -R www-data:www-data storage bootstrap/cache database
+php artisan up
+```
+
+`php artisan down` shows a maintenance page during the update. `queue:restart` makes the worker reload the new code after its current job.
 
 ## Dependencies
 
