@@ -19,7 +19,7 @@ test('a user without the permission cannot open the AI costs page', function () 
 test('the statistics page counts users, documents and AI requests', function () {
     User::factory()->count(2)->create();
     User::factory()->disabled()->create();
-    Document::factory()->count(3)->for(User::factory()->create())->create();
+    Document::factory()->count(3)->for(User::factory()->create(), 'owner')->create();
     AiRequest::factory()->count(4)->create(['user_id' => null]);
 
     $this->actingAs(userWithPermissions(['stats.view']))

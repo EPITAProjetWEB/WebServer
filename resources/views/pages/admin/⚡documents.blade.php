@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Documents\DeleteDocument;
 use App\Models\Document;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -24,7 +25,7 @@ new #[Title('Documents')] class extends Component {
      */
     public function mount(): void
     {
-        $this->authorize('documents.view');
+        $this->authorize('documents.manage_all');
     }
 
     /**
@@ -40,7 +41,7 @@ new #[Title('Documents')] class extends Component {
      */
     public function confirmDeletion(int $documentId): void
     {
-        $this->authorize('documents.manage');
+        $this->authorize('documents.manage_all');
 
         $this->documentIdToDelete = $documentId;
 
@@ -50,13 +51,13 @@ new #[Title('Documents')] class extends Component {
     /**
      * Delete the document chosen in the confirmation modal.
      */
-    public function deleteDocument(): void
+    public function deleteDocument(DeleteDocument $deleteDocument): void
     {
-        $this->authorize('documents.manage');
+        $this->authorize('documents.manage_all');
 
         $document = Document::query()->findOrFail($this->documentIdToDelete);
 
-        $document->delete();
+        $deleteDocument->handle($document);
 
         Log::info('Administrator deleted a document.', [
             'admin_id' => Auth::id(),
@@ -77,11 +78,11 @@ new #[Title('Documents')] class extends Component {
     public function documents(): LengthAwarePaginator
     {
         return Document::query()
-            ->with('user')
+            ->with('owner')
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($query) {
                     $query->where('title', 'like', '%'.$this->search.'%')
-                        ->orWhereHas('user', function ($query) {
+                        ->orWhereHas('owner', function ($query) {
                             $query->where('name', 'like', '%'.$this->search.'%')
                                 ->orWhere('email', 'like', '%'.$this->search.'%');
                         });
@@ -112,44 +113,44 @@ new #[Title('Documents')] class extends Component {
     <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-700">
         <table class="w-full text-start text-sm">
             <thead class="bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-                <tr>
-                    <th class="px-4 py-3 text-start font-medium">{{ __('Title') }}</th>
-                    <th class="px-4 py-3 text-start font-medium">{{ __('Owner') }}</th>
-                    <th class="px-4 py-3 text-start font-medium">{{ __('Added') }}</th>
-                    @can('documents.manage')
-                        <th class="px-4 py-3 text-end font-medium">{{ __('Actions') }}</th>
-                    @endcan
-                </tr>
+            <tr>
+                <th class="px-4 py-3 text-start font-medium">{{ __('Title') }}</th>
+                <th class="px-4 py-3 text-start font-medium">{{ __('Owner') }}</th>
+                <th class="px-4 py-3 text-start font-medium">{{ __('Added') }}</th>
+                @can('documents.manage_all')
+                    <th class="px-4 py-3 text-end font-medium">{{ __('Actions') }}</th>
+                @endcan
+            </tr>
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
-                @forelse ($this->documents as $document)
-                    <tr wire:key="document-{{ $document->id }}" data-test="document-row">
+            @forelse ($this->documents as $document)
+                <tr wire:key="document-{{ $document->id }}" data-test="document-row">
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-zinc-900 dark:text-white">{{ $document->title }}</div>
+                        @if ($document->description)
+                            <div class="text-zinc-500 dark:text-zinc-400">{{ \Illuminate\Support\Str::limit($document->description, 100) }}</div>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3">
+                        <div>{{ $document->owner->name }}</div>
+                        <div class="text-zinc-500 dark:text-zinc-400">{{ $document->owner->email }}</div>
+                    </td>
+                    <td class="px-4 py-3">{{ $document->created_at?->format('Y-m-d H:i') }}</td>
+                    @can('documents.manage_all')
                         <td class="px-4 py-3">
-                            <div class="font-medium text-zinc-900 dark:text-white">{{ $document->title }}</div>
-                            @if ($document->description)
-                                <div class="text-zinc-500 dark:text-zinc-400">{{ \Illuminate\Support\Str::limit($document->description, 100) }}</div>
-                            @endif
+                            <div class="flex justify-end">
+                                <flux:button size="sm" variant="danger" wire:click="confirmDeletion({{ $document->id }})" data-test="delete-document-button">
+                                    {{ __('Delete') }}
+                                </flux:button>
+                            </div>
                         </td>
-                        <td class="px-4 py-3">
-                            <div>{{ $document->user->name }}</div>
-                            <div class="text-zinc-500 dark:text-zinc-400">{{ $document->user->email }}</div>
-                        </td>
-                        <td class="px-4 py-3">{{ $document->created_at?->format('Y-m-d H:i') }}</td>
-                        @can('documents.manage')
-                            <td class="px-4 py-3">
-                                <div class="flex justify-end">
-                                    <flux:button size="sm" variant="danger" wire:click="confirmDeletion({{ $document->id }})" data-test="delete-document-button">
-                                        {{ __('Delete') }}
-                                    </flux:button>
-                                </div>
-                            </td>
-                        @endcan
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="px-4 py-6 text-center text-zinc-500">{{ __('No document found.') }}</td>
-                    </tr>
-                @endforelse
+                    @endcan
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="4" class="px-4 py-6 text-center text-zinc-500">{{ __('No document found.') }}</td>
+                </tr>
+            @endforelse
             </tbody>
         </table>
     </div>

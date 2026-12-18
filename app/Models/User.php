@@ -127,16 +127,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Get the documents owned by the user.
-     *
-     * @return HasMany<Document, $this>
-     */
-    public function documents(): HasMany
-    {
-        return $this->hasMany(Document::class);
-    }
-
-    /**
      * Determine whether the user has the profile with the given code.
      */
     public function hasProfile(string $code): bool

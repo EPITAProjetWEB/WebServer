@@ -8,7 +8,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
         ->name('users');
 
     Route::livewire('documents', 'pages::admin.documents')
-        ->middleware('can:documents.view')
+        ->middleware('can:documents.manage_all')
         ->name('documents');
 
     Route::livewire('statistics', 'pages::admin.statistics')

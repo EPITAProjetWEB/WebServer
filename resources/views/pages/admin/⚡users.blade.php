@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Documents\DeleteDocument;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\Document;
 use App\Models\Profile;
 use App\Models\User;
 use Flux\Flux;
@@ -177,7 +179,7 @@ new #[Title('Users')] class extends Component {
     /**
      * Delete the user chosen in the confirmation modal, with their documents.
      */
-    public function deleteUser(): void
+    public function deleteUser(DeleteDocument $deleteDocument): void
     {
         $this->authorize('users.manage');
 
@@ -188,6 +190,10 @@ new #[Title('Users')] class extends Component {
 
             return;
         }
+
+        // Delete through the action so the stored files go away with the documents.
+        $user->documents()->with(['file', 'originalFile'])->get()
+            ->each(fn (Document $document) => $deleteDocument->handle($document));
 
         $user->delete();
 
@@ -357,7 +363,7 @@ new #[Title('Users')] class extends Component {
                 <flux:heading size="lg">{{ __('Delete this account?') }}</flux:heading>
 
                 <flux:subheading>
-                    {{ __('The account :email and all of its documents will be permanently deleted. This cannot be undone.', ['email' => $this->userToDelete?->email ?? '']) }}
+                    {{ __('The account :email and all of its documents and files will be permanently deleted. This cannot be undone.', ['email' => $this->userToDelete?->email ?? '']) }}
                 </flux:subheading>
             </div>
 

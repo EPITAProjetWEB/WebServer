@@ -2,11 +2,13 @@
 
 use App\Models\AiRequest;
 use App\Models\Document;
+use App\Models\StoredFile;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -76,9 +78,12 @@ test('an administrator cannot disable their own account', function () {
     expect($admin->fresh()->isDisabled())->toBeFalse();
 });
 
-test('an administrator can delete an account together with its documents', function () {
+test('an administrator can delete an account together with its documents and files', function () {
+    Storage::fake('documents');
+
     $target = User::factory()->create();
-    Document::factory()->count(2)->for($target)->create();
+    Document::factory()->count(2)->for($target, 'owner')->create();
+    $fileIds = $target->documents()->pluck('file_id');
 
     $this->actingAs(userWithPermissions(['users.view', 'users.manage']));
 
@@ -89,7 +94,8 @@ test('an administrator can delete an account together with its documents', funct
         ->assertSet('userIdToDelete', null);
 
     expect(User::query()->find($target->id))->toBeNull()
-        ->and(Document::query()->where('user_id', $target->id)->count())->toBe(0);
+        ->and(Document::query()->where('user_id', $target->id)->count())->toBe(0)
+        ->and(StoredFile::query()->whereIn('id', $fileIds)->count())->toBe(0);
 });
 
 test('deleting an account keeps its AI requests for the cost history', function () {
