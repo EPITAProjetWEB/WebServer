@@ -17,7 +17,6 @@ class RbacSeeder extends Seeder
         'users.view' => 'View the list of users',
         'users.manage' => 'Create, update, disable and delete users',
         'documents.view' => 'View the documents of all users',
-        'documents.manage' => 'Delete the documents of any user',
         'stats.view' => 'View the global statistics',
         'costs.view' => 'View the AI costs',
         'profiles.manage' => 'Manage profiles and their permissions, and assign profiles to users',
