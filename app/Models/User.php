@@ -14,6 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Laravel\Cashier\Billable;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -28,6 +29,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int $free_ai_requests
+ * @property int $ai_credits
+ * @property string|null $stripe_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,7 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use Billable, HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * The permission codes granted to the user, memoized for the current instance.
@@ -44,6 +48,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * @var Collection<int, string>|null
      */
     protected ?Collection $resolvedPermissionCodes = null;
+
+    /**
+     * Give every new account the configured free AI requests.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            $user->free_ai_requests ??= (int) config('billing.free_ai_requests');
+            $user->ai_credits ??= 0;
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -55,6 +70,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'free_ai_requests' => 'integer',
+            'ai_credits' => 'integer',
         ];
     }
 
@@ -88,6 +105,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
+    }
+
+    /**
+     * Get the user's purchases (credit packs and subscription payments).
+     *
+     * @return HasMany<Purchase, $this>
+     */
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class);
     }
 
     /**

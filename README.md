@@ -133,6 +133,44 @@ This runs `php artisan dev`, which starts these processes together:
 
 The application is available at <http://localhost:8000>.
 
+## Billing (Stripe sandbox)
+
+Every account gets **10 free AI requests**. Users can then buy credit packs (one credit pays for one request, and credits never expire) or subscribe to **AI Unlimited** (€9.99/month) for unlimited requests. They manage all of this in **Settings → Billing**, which shows the requests left, the subscription status and the purchase history. Payments go through Stripe Checkout in test mode, and every payment produces an invoice in two forms: a Factur-X PDF (PDF/A-3 with the XML embedded) and a standalone EN 16931 (CII) XML. The packs, prices, VAT rate and seller details are in `config/billing.php`.
+
+Future AI features call `App\Services\Billing\AiRequestQuota::consume($user)` before each request. It throws `InsufficientAiCreditsException` when nothing is left.
+
+### Local setup
+
+1. Copy the test keys from <https://dashboard.stripe.com/test/apikeys> to `STRIPE_KEY` and `STRIPE_SECRET` in `.env`.
+2. Create the subscription product and price, then copy the printed `STRIPE_SUBSCRIPTION_PRICE` line to `.env`:
+
+   ```sh
+   php artisan billing:setup-stripe
+   ```
+
+3. Forward the webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli), and copy the `whsec_…` secret it prints to `STRIPE_WEBHOOK_SECRET`:
+
+   ```sh
+   stripe listen --forward-to localhost:8000/stripe/webhook \
+     --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.updated,customer.deleted,invoice.payment_succeeded,invoice.payment_action_required,payment_method.automatically_updated
+   ```
+
+   Recent Stripe CLI versions refuse `--forward-to` without `--events`. The list matches the events in `config/cashier.php`.
+
+4. Pay with the test card `4242 4242 4242 4242`, any future expiry date and any CVC.
+
+The webhooks are the source of truth. A credit pack is also fulfilled on the Checkout success page, so credits appear even without `stripe listen`. A subscription, however, only becomes active once its webhook arrives.
+
+### Production
+
+Set the same variables, then register the webhook endpoint (`https://<domain>/stripe/webhook`) with the required events and copy its signing secret to `STRIPE_WEBHOOK_SECRET`:
+
+```sh
+php artisan cashier:webhook
+```
+
+Invoices are written to `storage/app/private/invoices`, which must be kept and backed up.
+
 ## Common commands
 
 ### Database
@@ -204,6 +242,9 @@ Exact versions are pinned in `composer.lock` and `package-lock.json`.
 | `livewire/blaze`                     | Blade rendering optimisation         |
 | `laravel/fortify`                    | Authentication back end              |
 | `laravel/ai`                         | AI SDK                               |
+| `laravel/cashier`                    | Stripe payments and subscriptions    |
+| `barryvdh/laravel-dompdf`            | Invoice PDF rendering                |
+| `horstoeko/zugferd`                  | Factur-X / EN 16931 e-invoices       |
 | `laravel/tinker`                     | REPL                                 |
 | `pestphp/pest` (dev)                 | Testing                              |
 | `larastan/larastan` (dev)            | Static analysis                      |

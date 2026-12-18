@@ -37,6 +37,14 @@ enum AuditAction: string
     case AdministratorCreated = 'admin.administrator_created';
     case ProfileGranted = 'admin.profile_granted';
 
+    case CreditsPurchased = 'billing.credits_purchased';
+    case SubscriptionStarted = 'billing.subscription_started';
+    case SubscriptionRenewed = 'billing.subscription_renewed';
+    case SubscriptionCancelled = 'billing.subscription_cancelled';
+    case SubscriptionResumed = 'billing.subscription_resumed';
+    case InvoiceGenerated = 'billing.invoice_generated';
+    case InvoiceDownloaded = 'billing.invoice_downloaded';
+
     /**
      * Get the human-readable name of the action.
      */
@@ -67,6 +75,13 @@ enum AuditAction: string
             self::AccountDeleted => __('Account deleted'),
             self::AdministratorCreated => __('Administrator created'),
             self::ProfileGranted => __('Profile granted'),
+            self::CreditsPurchased => __('AI credits purchased'),
+            self::SubscriptionStarted => __('Subscription started'),
+            self::SubscriptionRenewed => __('Subscription renewed'),
+            self::SubscriptionCancelled => __('Subscription cancelled'),
+            self::SubscriptionResumed => __('Subscription resumed'),
+            self::InvoiceGenerated => __('Invoice generated'),
+            self::InvoiceDownloaded => __('Invoice downloaded'),
         };
     }
 
@@ -88,6 +103,7 @@ enum AuditAction: string
             'auth' => 'zinc',
             'account' => 'amber',
             'admin' => 'red',
+            'billing' => 'green',
             default => 'zinc',
         };
     }

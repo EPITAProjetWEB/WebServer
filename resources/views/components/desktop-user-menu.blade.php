@@ -22,6 +22,11 @@
             <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                 {{ __('Settings') }}
             </flux:menu.item>
+            @can('billing.manage')
+                <flux:menu.item :href="route('billing.edit')" icon="credit-card" wire:navigate>
+                    {{ __('Billing') }}
+                </flux:menu.item>
+            @endcan
             <form method="POST" action="{{ route('logout') }}" class="w-full">
                 @csrf
                 <flux:menu.item

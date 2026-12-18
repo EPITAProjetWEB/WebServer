@@ -20,6 +20,8 @@ class RbacSeeder extends Seeder
         'documents.manage' => 'Upload and manage own documents',
         'documents.manage_all' => 'View and manage every user\'s documents',
         'logs.view' => 'View the audit logs',
+        'billing.manage' => 'Buy AI credits, subscribe and download own invoices',
+        'billing.manage_all' => 'Download every user\'s invoices',
     ];
 
     /**
@@ -34,7 +36,7 @@ class RbacSeeder extends Seeder
         ],
         'user' => [
             'description' => 'Standard user',
-            'permissions' => ['documents.manage'],
+            'permissions' => ['documents.manage', 'billing.manage'],
         ],
     ];
 
