@@ -19,6 +19,7 @@ class RbacSeeder extends Seeder
         'profiles.manage' => 'Manage profiles and their permissions, and assign profiles to users',
         'documents.manage' => 'Upload and manage own documents',
         'documents.manage_all' => 'View and manage every user\'s documents',
+        'logs.view' => 'View the audit logs',
     ];
 
     /**

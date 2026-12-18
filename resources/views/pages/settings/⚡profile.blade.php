@@ -1,6 +1,8 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Enums\AuditAction;
+use App\Services\AuditLogger;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +30,7 @@ new #[Title('Profile settings')] class extends Component {
     /**
      * Update the profile information for the currently authenticated user.
      */
-    public function updateProfileInformation(): void
+    public function updateProfileInformation(AuditLogger $auditLogger): void
     {
         $user = Auth::user();
 
@@ -40,11 +42,21 @@ new #[Title('Profile settings')] class extends Component {
 
         $user->fill($validated);
 
+        $changes = [];
+
+        foreach (array_keys($user->getDirty()) as $field) {
+            $changes[$field] = ['old' => $user->getOriginal($field), 'new' => $user->getAttribute($field)];
+        }
+
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        if ($changes !== []) {
+            $auditLogger->log(AuditAction::ProfileUpdated, $user, $changes);
+        }
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }

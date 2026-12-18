@@ -2,12 +2,14 @@
 
 namespace App\Actions\Documents;
 
+use App\Enums\AuditAction;
 use App\Exceptions\DocumentConversionException;
 use App\Exceptions\UnextractableDocumentException;
 use App\Exceptions\UnsupportedDocumentTypeException;
 use App\Models\Document;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\Documents\DocxToPdfConverter;
 use App\Services\Documents\TextExtractor;
 use Illuminate\Http\UploadedFile;
@@ -28,6 +30,7 @@ class StoreDocument
     public function __construct(
         protected DocxToPdfConverter $converter,
         protected TextExtractor $extractor,
+        protected AuditLogger $auditLogger,
     ) {}
 
     /**
@@ -80,7 +83,7 @@ class StoreDocument
                 ? $this->write($uploadPath, "{$basePath}.original.docx", self::MIME_DOCX, $writtenPaths)
                 : null;
 
-            return DB::transaction(fn (): Document => Document::query()->create([
+            $document = DB::transaction(fn (): Document => Document::query()->create([
                 'user_id' => $owner->id,
                 'file_id' => StoredFile::query()->create($displayableFile)->id,
                 'original_file_id' => $originalFile === null ? null : StoredFile::query()->create($originalFile)->id,
@@ -89,6 +92,14 @@ class StoreDocument
                 'original_name' => $upload->getClientOriginalName(),
                 'extracted_text' => $extractedText,
             ]));
+
+            $this->auditLogger->log(AuditAction::DocumentUploaded, $document, [
+                'original_name' => $document->original_name,
+                'mime_type' => $uploadMimeType,
+                'size' => $upload->getSize(),
+            ], $owner);
+
+            return $document;
         } catch (Throwable $exception) {
             Storage::disk($this->disk())->delete($writtenPaths);
 

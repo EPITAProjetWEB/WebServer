@@ -22,6 +22,14 @@
                         </flux:sidebar.item>
                     @endcan
                 </flux:sidebar.group>
+
+                @can('logs.view')
+                    <flux:sidebar.group :heading="__('Administration')" class="grid">
+                        <flux:sidebar.item icon="clipboard-document-list" :href="route('logs.index')" :current="request()->routeIs('logs.*')" wire:navigate>
+                            {{ __('Logs') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />
