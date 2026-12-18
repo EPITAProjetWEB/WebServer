@@ -72,6 +72,22 @@ test('the can middleware only lets users with the permission through', function 
     $this->actingAs($allowedUser)->get('/rbac-protected')->assertOk();
 });
 
+test('the admin profile is granted every administration permission', function () {
+    $this->seed(RbacSeeder::class);
+
+    $admin = User::factory()->create();
+    $admin->profiles()->attach(Profile::query()->where('code', 'admin')->firstOrFail());
+
+    foreach (['users.view', 'users.manage', 'documents.view', 'documents.manage', 'stats.view', 'costs.view'] as $code) {
+        expect($admin->can($code))->toBeTrue();
+    }
+
+    $standardUser = User::factory()->create();
+    $standardUser->profiles()->attach(Profile::query()->where('code', 'user')->firstOrFail());
+
+    expect($standardUser->can('users.view'))->toBeFalse();
+});
+
 test('the rbac seeder gives the admin profile every permission and can run twice', function () {
     $this->seed(RbacSeeder::class);
     $this->seed(RbacSeeder::class);
