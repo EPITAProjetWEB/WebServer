@@ -23,13 +23,39 @@
                     @endcan
                 </flux:sidebar.group>
 
-                @can('logs.view')
+                @canany(['users.view', 'documents.manage_all', 'stats.view', 'costs.view', 'logs.view'])
                     <flux:sidebar.group :heading="__('Administration')" class="grid">
-                        <flux:sidebar.item icon="clipboard-document-list" :href="route('logs.index')" :current="request()->routeIs('logs.*')" wire:navigate>
-                            {{ __('Logs') }}
-                        </flux:sidebar.item>
+                        @can('users.view')
+                            <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users*')" wire:navigate>
+                                {{ __('Users') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('documents.manage_all')
+                            <flux:sidebar.item icon="document-text" :href="route('admin.documents')" :current="request()->routeIs('admin.documents')" wire:navigate>
+                                {{ __('Documents') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('stats.view')
+                            <flux:sidebar.item icon="chart-bar" :href="route('admin.statistics')" :current="request()->routeIs('admin.statistics')" wire:navigate>
+                                {{ __('Statistics') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('costs.view')
+                            <flux:sidebar.item icon="banknotes" :href="route('admin.costs')" :current="request()->routeIs('admin.costs')" wire:navigate>
+                                {{ __('AI costs') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('logs.view')
+                            <flux:sidebar.item icon="clipboard-document-list" :href="route('logs.index')" :current="request()->routeIs('logs.*')" wire:navigate>
+                                {{ __('Logs') }}
+                            </flux:sidebar.item>
+                        @endcan
                     </flux:sidebar.group>
-                @endcan
+                @endcanany
             </flux:sidebar.nav>
 
             <flux:spacer />

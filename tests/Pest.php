@@ -55,7 +55,6 @@ function something()
 
 /**
  * Create a user whose single profile grants the given permission codes.
- *
  * Permissions are reused by code, so the helper can be called several times in a test.
  *
  * @param  list<string>  $permissionCodes

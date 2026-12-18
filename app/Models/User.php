@@ -24,6 +24,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $disabled_at
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -69,10 +70,45 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'disabled_at' => 'datetime',
             'password' => 'hashed',
             'free_ai_requests' => 'integer',
             'ai_credits' => 'integer',
         ];
+    }
+
+    /**
+     * Determine whether an administrator has disabled the account.
+     */
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    /**
+     * Disable the account so the user can no longer sign in or use the application.
+     */
+    public function disable(): void
+    {
+        $this->forceFill(['disabled_at' => now()])->save();
+    }
+
+    /**
+     * Re-enable a disabled account.
+     */
+    public function enable(): void
+    {
+        $this->forceFill(['disabled_at' => null])->save();
+    }
+
+    /**
+     * Get the documents owned by the user.
+     *
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
     }
 
     /**
@@ -95,16 +131,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function profiles(): BelongsToMany
     {
         return $this->belongsToMany(Profile::class)->withTimestamps();
-    }
-
-    /**
-     * Get the documents owned by the user.
-     *
-     * @return HasMany<Document, $this>
-     */
-    public function documents(): HasMany
-    {
-        return $this->hasMany(Document::class);
     }
 
     /**
